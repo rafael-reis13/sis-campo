@@ -63,21 +63,13 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo do Fiscal *</label>
-          <input id="fiscal_nome" type="text" placeholder="Ex.: Rafael da Silva Reis" oninput="saveState()"
+          <input id="fiscal_nome" type="text" placeholder="Nome" oninput="saveState()"
             class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Unidade Fiscalizada *</label>
           <input id="unidade_nome" type="text" list="unidades-sugeridas" placeholder="Digite ou selecione a unidade" oninput="saveState()"
             class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
-          <datalist id="unidades-sugeridas">
-            <option value="UPA 24h - Bacaxá"></option>
-            <option value="Hospital Municipal Nossa Senhora de Nazareth"></option>
-            <option value="Policlínica Municipal"></option>
-            <option value="PU - Jaconé"></option>
-            <option value="PU - Sampaio Corrêa"></option>
-            <option value="CAPS II / CAPS AD"></option>
-          </datalist>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Turno *</label>
