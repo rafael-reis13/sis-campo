@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SIS-CAMPO | Fiscalização Externa Offline</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 pb-28">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-emerald-500 text-slate-950 font-bold text-xs px-2 py-0.5 rounded">SIS-CAMPO</span>
+          <h1 class="font-bold text-base tracking-tight">Fiscalização Externa</h1>
+        </div>
+        <p class="text-[11px] text-slate-400">100% Local &amp; Offline • Exportação Word e PDF</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="net-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-900/70 text-emerald-300 border border-emerald-700">
+          ● Pronto Offline
+        </span>
+      </div>
+    </div>
+
+    <!-- Barra de Progresso -->
+    <div class="bg-slate-800 px-4 py-2 border-t border-slate-700/70">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex justify-between text-xs text-slate-300 mb-1">
+          <span id="progress-label">Progresso: 0 / 54 itens</span>
+          <span id="summary-counts" class="font-mono text-[11px]">C:0 | NC:0 | P:0 | N/A:0</span>
+        </div>
+        <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+          <div id="progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 pt-4 space-y-4">
+
+    <!-- Bloco 0: Identificação da Vistoria -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">1. Identificação da Vistoria</h2>
+        <button type="button" onclick="captureGPS()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300">
+          📍 Atualizar GPS
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo do Fiscal *</label>
+          <input id="fiscal_nome" type="text" placeholder="Ex.: Rafael da Silva Reis" oninput="saveState()"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Unidade Fiscalizada *</label>
+          <input id="unidade_nome" type="text" list="unidades-sugeridas" placeholder="Digite ou selecione a unidade" oninput="saveState()"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
+          <datalist id="unidades-sugeridas">
+            <option value="UPA 24h - Bacaxá"></option>
+            <option value="Hospital Municipal Nossa Senhora de Nazareth"></option>
+            <option value="Policlínica Municipal"></option>
+            <option value="PU - Jaconé"></option>
+            <option value="PU - Sampaio Corrêa"></option>
+            <option value="CAPS II / CAPS AD"></option>
+          </datalist>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Turno *</label>
+          <select id="turno" onchange="saveState()"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-slate-900 focus:outline-none">
+            <option value="Manhã">Manhã</option>
+            <option value="Tarde">Tarde</option>
+            <option value="Noite">Noite</option>
+            <option value="Plantão 24h">Plantão 24h</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Data</label>
+            <input id="data_visita" type="date" onchange="saveState()"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hora Início</label>
+            <input id="hora_inicio" type="time" onchange="saveState()"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <span id="gps-display">📍 GPS: Aguardando captura...</span>
+        <button type="button" onclick="confirmNewVisit()" class="text-rose-700 font-semibold hover:underline">
+          Limpar / Nova Vistoria
+        </button>
+      </div>
+    </section>
+
+    <!-- Navegação Rápida de Blocos -->
+    <div id="section-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+
+    <!-- Container dos 13 Blocos -->
+    <div id="blocks-container" class="space-y-4"></div>
+
+    <!-- Assinatura do Fiscal -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div>
+          <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">Assinatura do Fiscal</h2>
+          <p class="text-xs text-slate-500">Assine com o dedo na área abaixo (será inserida no Word e no PDF)</p>
+        </div>
+        <button type="button" onclick="clearSignature()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg border border-slate-300">
+          Limpar Assinatura
+        </button>
+      </div>
+
+      <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+        <canvas id="sig-canvas" class="w-full h-40 block"></canvas>
+      </div>
+      <p id="sig-caption" class="text-center text-xs font-semibold text-slate-700">Fiscal: (preencha o nome acima)</p>
+    </section>
+
+  </main>
+
+  <!-- Barra Fixa Inferior de Exportação -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg px-3 py-2.5">
+    <div class="max-w-3xl mx-auto grid grid-cols-2 gap-2.5">
+      <button type="button" onclick="exportDOCX()"
+        class="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition">
+        <span>📄 Baixar Word (.DOCX)</span>
+      </button>
+      <button type="button" onclick="exportPDF()"
+        class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition">
+        <span>📑 Baixar PDF (.PDF)</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Input de Câmera Oculto -->
+  <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+
+  <script>
+    const SCHEMA = [
+      {
+        id: 'rh',
+        title: '1. Recursos Humanos',
+        meta: [],
+        items: [
+          { id: 'rh_1', label: 'A escala diária de profissionais está em local visível?' },
+          { id: 'rh_2', label: 'Profissionais estão devidamente uniformizados e com suas respectivas identificações?' },
+          { id: 'rh_3', label: 'Estão utilizando os Equipamentos de Segurança do Trabalho (EPIs)?' }
+        ]
+      },
+      {
+        id: 'clinica',
+        title: '2. Gestão Clínica',
+        meta: [],
+        items: [
+          { id: 'gc_1', label: 'Estão cumprindo com o protocolo de classificação de risco (triagem)?' },
+          { id: 'gc_2', label: 'Pacientes que aguardam atendimento: existe superlotação na unidade?' },
+          { id: 'gc_3', label: 'Houve suspensão de algum serviço de apoio?', detailLabel: 'Quais serviços foram suspensos?' },
+          { id: 'gc_4', label: 'Houve demora na transferência para outra unidade (NIR)?' },
+          { id: 'gc_5', label: 'Todos os pacientes que necessitam de transferência estão inseridos no sistema de regulação (NIR)?' },
+          { id: 'gc_6', label: 'Houve lotação nas salas amarelas e vermelhas?' },
+          { id: 'gc_7', label: 'Houve o isolamento de pacientes?' }
+        ]
+      },
+      {
+        id: 'laboratorio',
+        title: '3. Laboratório',
+        meta: [
+          { id: 'lab_rt', label: 'Nome do Resp. Técnico com registro no conselho' },
+          { id: 'lab_coleta', label: 'Nome do profissional que realiza a coleta do material' },
+          { id: 'lab_tempo', label: 'Tempo médio de entrega dos resultados' }
+        ],
+        items: [
+          { id: 'lab_1', label: 'Existe falta de algum insumo ou reagente?', detailLabel: 'Quais insumos/reagentes estão em falta?' },
+          { id: 'lab_2', label: 'Existe o controle de temperatura no freezer?' },
+          { id: 'lab_3', label: 'As calibragens dos equipamentos estão em dia?' }
+        ]
+      },
+      {
+        id: 'limpeza',
+        title: '4. Limpeza',
+        meta: [
+          { id: 'limp_resp', label: 'Nome do responsável' },
+          { id: 'limp_qtd', label: 'Quantidade de colaboradores por turno' }
+        ],
+        items: [
+          { id: 'limp_1', label: 'Os funcionários estão utilizando EPIs?' },
+          { id: 'limp_2', label: 'Os materiais utilizados são os adequados para o tipo de superfície da unidade?' },
+          { id: 'limp_3', label: 'Local de armazenamento do material de limpeza está correto?' }
+        ]
+      },
+      {
+        id: 'vigilancia',
+        title: '5. Vigilância (Controle de Acesso)',
+        meta: [
+          { id: 'vig_resp', label: 'Nome do responsável' },
+          { id: 'vig_turnos', label: 'Período dos turnos' }
+        ],
+        items: [
+          { id: 'vig_1', label: 'Possui serviço de segurança eletrônica?' },
+          { id: 'vig_2', label: 'O controle de entrada está satisfatório?' },
+          { id: 'vig_3', label: 'Há registro de riscos na segurança dos funcionários comunicado à segurança?' },
+          { id: 'vig_4', label: 'Os extintores de incêndio estão dentro da data de validade?' }
+        ]
+      },
+      {
+        id: 'residuos',
+        title: '6. Coleta de Resíduos',
+        meta: [
+          { id: 'res_resp', label: 'Nome do responsável' },
+          { id: 'res_period', label: 'Periodicidade da coleta' }
+        ],
+        items: [
+          { id: 'res_1', label: 'Há acondicionamento correto para os resíduos comuns e infectantes?' },
+          { id: 'res_2', label: 'A unidade possui os Manifestos de Transporte de Resíduos (MTR)?' }
+        ]
+      },
+      {
+        id: 'lavanderia',
+        title: '7. Lavanderia',
+        meta: [
+          { id: 'lav_resp', label: 'Nome do responsável' },
+          { id: 'lav_period', label: 'Periodicidade de recolhimento e devolução do enxoval' }
+        ],
+        items: [
+          { id: 'lav_1', label: 'Local de acondicionamento dos enxovais para higienização está correto?' },
+          { id: 'lav_2', label: 'Local de acondicionamento dos enxovais higienizados está correto?' }
+        ]
+      },
+      {
+        id: 'geradores',
+        title: '8. Manutenção de Geradores',
+        meta: [
+          { id: 'ger_resp', label: 'Nome do responsável' },
+          { id: 'ger_period', label: 'Periodicidade da manutenção' },
+          { id: 'ger_plano', label: 'Plano de contingência no caso de falha' }
+        ],
+        items: [
+          { id: 'ger_1', label: 'Há reserva de combustível?' },
+          { id: 'ger_2', label: 'Todos os setores são atendidos pelo gerador?', detailLabel: 'Quais setores são ou não atendidos?' }
+        ]
+      },
+      {
+        id: 'ambulancias',
+        title: '9. Ambulâncias',
+        meta: [
+          { id: 'amb_tipo', label: 'Tipo de ambulância contratada' },
+          { id: 'amb_trip', label: 'Tripulação prevista para a ambulância' }
+        ],
+        items: [
+          { id: 'amb_1', label: 'Todos os equipamentos estão operantes?' },
+          { id: 'amb_2', label: 'Os insumos e medicamentos estão dentro do prazo de validade?' },
+          { id: 'amb_3', label: 'As ambulâncias possuem identidade visual conforme diretrizes do município?' },
+          { id: 'amb_4', label: 'A ambulância possui acesso ágil para a sala de emergência?' }
+        ]
+      },
+      {
+        id: 'medicamentos',
+        title: '10. Medicamentos / Farmácia',
+        meta: [
+          { id: 'med_rt', label: 'Nome do Resp. Técnico com registro no conselho' },
+          { id: 'med_qtd', label: 'Quantidade de colaboradores por turno' },
+          { id: 'med_sis', label: 'Nome do sistema utilizado para gerenciamento dos medicamentos' }
+        ],
+        items: [
+          { id: 'med_1', label: 'Há presença de farmacêutico responsável pela farmácia?' },
+          { id: 'med_2', label: 'Fluxo de dispensação dos medicamentos é satisfatório?' },
+          { id: 'med_3', label: 'Há armário com chave para os medicamentos controlados?' },
+          { id: 'med_4', label: 'Há registro de controle de datas de vencimento dos medicamentos estocados?' },
+          { id: 'med_5', label: 'Os medicamentos pertencentes ao carrinho de emergência estão na validade?' },
+          { id: 'med_6', label: 'Há a utilização do livro de registro específico?' },
+          { id: 'med_7', label: 'Houve itens zerados e críticos no momento da visita?', detailLabel: 'Quais itens estão zerados/críticos?' },
+          { id: 'med_8', label: 'Há condições de armazenamento adequadas?' },
+          { id: 'med_9', label: 'Há exclusividade de geradores para guardar os medicamentos?' }
+        ]
+      },
+      {
+        id: 'estrutura',
+        title: '11. Estrutura Predial',
+        meta: [
+          { id: 'est_caixa', label: "Caixa d'água: qual a periodicidade da limpeza?" }
+        ],
+        items: [
+          { id: 'est_1', label: 'Fachada da unidade está correta?' },
+          { id: 'est_2', label: 'O painel indicativo está visível e em bom estado?' },
+          { id: 'est_3', label: 'Há presença de danos visíveis na estrutura (mofo, rachadura, infiltração, etc.)?', detailLabel: 'Quais danos e onde estão localizados?' },
+          { id: 'est_4', label: 'A integridade do piso da unidade está satisfatória?' },
+          { id: 'est_5', label: 'Há existência de setores interditados devido a fragilidade estrutural?', detailLabel: 'Desde quando e qual a ação adotada pela OS?' },
+          { id: 'est_6', label: 'Há um cronograma das ações de manutenção?' },
+          { id: 'est_7', label: 'Há comprovação/controle de potabilidade da água?' },
+          { id: 'est_8', label: 'A acomodação e separação de resíduos infectantes e comuns está correta?' },
+          { id: 'est_9', label: 'As instalações adequadas para acessibilidade aos portadores de necessidades especiais (PNE) estão corretas?' },
+          { id: 'est_10', label: 'As sinalizações de segurança estão corretas?' },
+          { id: 'est_11', label: 'As condições de higiene da área externa estão satisfatórias?' },
+          { id: 'est_12', label: 'O controle de pragas está dentro do prazo de vencimento?' },
+          { id: 'est_13', label: 'Local para acomodação dos inservíveis: foi solicitada a retirada para a Coordenação de Patrimônio/SMS?' }
+        ]
+      },
+      {
+        id: 'equipamentos',
+        title: '12. Equipamentos Médicos',
+        meta: [
+          { id: 'eq_rt', label: 'Nome do Responsável Técnico' },
+          { id: 'eq_period', label: 'Periodicidade da manutenção preventiva dos equipamentos' }
+        ],
+        items: [
+          { id: 'eq_1', label: 'O quantitativo está de acordo com o mínimo estabelecido no Termo de Referência?' },
+          { id: 'eq_2', label: 'Existe algum equipamento inoperante?', detailLabel: 'Quais medidas foram adotadas pela OS para correção? Foi comunicada a SMS?' },
+          { id: 'eq_3', label: 'Os equipamentos com laudo de condenação tiveram solicitação encaminhada à Coordenação de Patrimônio/SMS?' },
+          { id: 'eq_4', label: 'Existem aparelhos locados?', detailLabel: 'Quais aparelhos são locados?' }
+        ]
+      },
+      {
+        id: 'prontuario',
+        title: '13. Prontuário Eletrônico',
+        meta: [],
+        items: [
+          { id: 'pe_1', label: 'O sistema apresenta-se de forma eficaz e eficiente?' },
+          { id: 'pe_2', label: 'Houve fragilidade em relação ao manuseio e extração das informações?' }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'sis_campo_vistoria_atual_v1';
+    let state = {
+      fiscal_nome: '',
+      unidade_nome: '',
+      turno: 'Manhã',
+      data_visita: '',
+      hora_inicio: '',
+      gps: null,
+      meta: {},
+      answers: {}, // { itemId: { status, detail, note, photos: [{ dataUrl, timestamp, gpsText }] } }
+      blockNotes: {},
+      signatureDataUrl: ''
+    };
+
+    let activePhotoItemId = null;
+
+    function init() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { state = { ...state, ...JSON.parse(saved) }; } catch (e) {}
+      }
+
+      const now = new Date();
+      if (!state.data_visita) state.data_visita = now.toISOString().split('T')[0];
+      if (!state.hora_inicio) state.hora_inicio = now.toTimeString().slice(0, 5);
+
+      document.getElementById('fiscal_nome').value = state.fiscal_nome || '';
+      document.getElementById('unidade_nome').value = state.unidade_nome || '';
+      document.getElementById('turno').value = state.turno || 'Manhã';
+      document.getElementById('data_visita').value = state.data_visita;
+      document.getElementById('hora_inicio').value = state.hora_inicio;
+
+      updateSigCaption();
+      updateGPSDisplay();
+      if (!state.gps) captureGPS();
+
+      renderPills();
+      renderBlocks();
+      updateProgress();
+      initSignaturePad();
+      updateNetworkBadge();
+
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById('net-badge');
+      if (navigator.onLine) {
+        badge.textContent = '● Offline Pronto (Online)';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-900/70 text-emerald-300 border border-emerald-700';
+      } else {
+        badge.textContent = '● Modo 100% Offline';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-900/80 text-amber-200 border border-amber-600';
+      }
+    }
+
+    function saveState() {
+      state.fiscal_nome = document.getElementById('fiscal_nome').value;
+      state.unidade_nome = document.getElementById('unidade_nome').value;
+      state.turno = document.getElementById('turno').value;
+      state.data_visita = document.getElementById('data_visita').value;
+      state.hora_inicio = document.getElementById('hora_inicio').value;
+      updateSigCaption();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert('Aviso: Limite de armazenamento local próximo. Exporte o relatório em breve ou reduza o número de fotos.');
+      }
+      updateProgress();
+    }
+
+    function updateSigCaption() {
+      const nome = document.getElementById('fiscal_nome').value.trim();
+      document.getElementById('sig-caption').textContent = nome ? `Fiscal: ${nome}` : 'Fiscal: (preencha o nome acima)';
+    }
+
+    function captureGPS() {
+      const el = document.getElementById('gps-display');
+      el.textContent = '📍 Obtendo coordenadas GPS...';
+      if (!navigator.geolocation) {
+        el.textContent = '📍 GPS não suportado neste navegador.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.gps = {
+            lat: pos.coords.latitude.toFixed(6),
+            lng: pos.coords.longitude.toFixed(6),
+            acc: Math.round(pos.coords.accuracy),
+            capturedAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          };
+          updateGPSDisplay();
+          saveState();
+        },
+        () => {
+          el.textContent = '📍 GPS indisponível (verifique permissão de localização).';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    function updateGPSDisplay() {
+      const el = document.getElementById('gps-display');
+      if (state.gps) {
+        el.textContent = `📍 Lat: ${state.gps.lat} | Lng: ${state.gps.lng} (±${state.gps.acc}m às ${state.gps.capturedAt})`;
+      }
+    }
+
+    function renderPills() {
+      const container = document.getElementById('section-pills');
+      container.innerHTML = SCHEMA.map((b, idx) => `
+        <a href="#block-${b.id}" class="shrink-0 bg-white border border-slate-300 text-slate-700 hover:bg-slate-900 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-xs transition">
+          ${idx + 1}. ${b.title.replace(/^\d+\.\s*/, '').split(' ')[0]}
+        </a>
+      `).join('');
+    }
+
+    function renderBlocks() {
+      const container = document.getElementById('blocks-container');
+      container.innerHTML = SCHEMA.map((block) => {
+        const metaHtml = block.meta.length ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            ${block.meta.map((m) => `
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${m.label}</label>
+                <input type="text" value="${escapeHtml(state.meta[m.id] || '')}"
+                  oninput="state.meta['${m.id}'] = this.value; saveState();"
+                  class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs focus:ring-2 focus:ring-slate-900 focus:outline-none" />
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const itemsHtml = block.items.map((item) => {
+          const ans = state.answers[item.id] || { status: '', detail: '', note: '', photos: [] };
+          const showDetail = item.detailLabel && (ans.status === 'Não Conforme' || ans.status === 'Parcial' || ans.detail);
+          const showNote = ans.status === 'Não Conforme' || ans.status === 'Parcial' || ans.note;
+
+          return `
+            <div class="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-white" id="card-${item.id}">
+              <p class="text-sm font-medium text-slate-800 leading-snug">${item.label}</p>
+
+              <!-- 4 Botões de Status -->
+              <div class="grid grid-cols-4 gap-1.5">
+                ${['Conforme', 'Não Conforme', 'Parcial', 'N/A'].map((st) => {
+                  const active = ans.status === st;
+                  let activeClass = 'bg-slate-100 text-slate-700 border-slate-300';
+                  if (active) {
+                    if (st === 'Conforme') activeClass = 'bg-emerald-600 text-white border-emerald-700 font-bold';
+                    if (st === 'Não Conforme') activeClass = 'bg-rose-600 text-white border-rose-700 font-bold';
+                    if (st === 'Parcial') activeClass = 'bg-amber-500 text-slate-950 border-amber-600 font-bold';
+                    if (st === 'N/A') activeClass = 'bg-slate-700 text-white border-slate-800 font-bold';
+                  }
+                  const shortLabel = st === 'Não Conforme' ? 'Não Conf.' : st;
+                  return `
+                    <button type="button" onclick="setItemStatus('${item.id}', '${st}')"
+                      class="py-2 px-1 text-xs rounded-lg border text-center transition ${activeClass}">
+                      ${shortLabel}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Campo Condicional da Ficha -->
+              ${showDetail ? `
+                <div>
+                  <label class="block text-[11px] font-bold text-rose-700 mb-1">${item.detailLabel}</label>
+                  <input type="text" value="${escapeHtml(ans.detail || '')}"
+                    placeholder="Descreva objetivamente..."
+                    oninput="setItemField('${item.id}', 'detail', this.value)"
+                    class="w-full rounded-lg border border-rose-300 bg-rose-50/40 px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                </div>
+              ` : ''}
+
+              <!-- Observação + Botão Foto -->
+              <div class="flex flex-col sm:flex-row gap-2 pt-0.5">
+                <input type="text" value="${escapeHtml(ans.note || '')}"
+                  placeholder="${showNote ? 'Observação obrigatória/recomendada...' : 'Observação opcional do item...'}"
+                  oninput="setItemField('${item.id}', 'note', this.value)"
+                  class="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs focus:bg-white focus:border-slate-400 focus:outline-none" />
+                <button type="button" onclick="triggerPhoto('${item.id}')"
+                  class="shrink-0 inline-flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold">
+                  📷 Foto (${(ans.photos || []).length})
+                </button>
+              </div>
+
+              <!-- Miniaturas de Fotos -->
+              ${(ans.photos && ans.photos.length) ? `
+                <div class="flex gap-2 overflow-x-auto pt-1">
+                  ${ans.photos.map((p, pIdx) => `
+                    <div class="relative shrink-0 w-20 h-20 rounded-lg overflow-hidden border border-slate-300">
+                      <img src="${p.dataUrl}" class="w-full h-full object-cover" />
+                      <button type="button" onclick="removePhoto('${item.id}', ${pIdx})"
+                        class="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full w-5 h-5 text-[10px] font-bold flex items-center justify-center shadow">
+                        ✕
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section id="block-${block.id}" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3 scroll-mt-28">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <h2 class="font-bold text-sm uppercase tracking-wider text-slate-900">${block.title}</h2>
+              <button type="button" onclick="markBlockAllConforme('${block.id}')"
+                class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold px-2.5 py-1 rounded-lg">
+                ✓ Marcar bloco Conforme
+              </button>
+            </div>
+
+            ${metaHtml}
+            <div class="space-y-2.5">${itemsHtml}</div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Observações Gerais — ${block.title}</label>
+              <textarea rows="2" placeholder="Registre observações complementares deste setor..."
+                oninput="state.blockNotes['${block.id}'] = this.value; saveState();"
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-slate-900 focus:outline-none">${escapeHtml(state.blockNotes[block.id] || '')}</textarea>
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function setItemStatus(itemId, status) {
+      if (!state.answers[itemId]) state.answers[itemId] = { status: '', detail: '', note: '', photos: [] };
+      state.answers[itemId].status = status;
+      saveState();
+      renderBlocks();
+    }
+
+    function setItemField(itemId, field, value) {
+      if (!state.answers[itemId]) state.answers[itemId] = { status: '', detail: '', note: '', photos: [] };
+      state.answers[itemId][field] = value;
+      saveState();
+    }
+
+    function markBlockAllConforme(blockId) {
+      const block = SCHEMA.find((b) => b.id === blockId);
+      if (!block) return;
+      block.items.forEach((item) => {
+        if (!state.answers[item.id]) state.answers[item.id] = { status: '', detail: '', note: '', photos: [] };
+        if (!state.answers[item.id].status) {
+          state.answers[item.id].status = 'Conforme';
+        }
+      });
+      saveState();
+      renderBlocks();
+    }
+
+    function triggerPhoto(itemId) {
+      activePhotoItemId = itemId;
+      const input = document.getElementById('photo-input');
+      input.value = '';
+      input.click();
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !activePhotoItemId) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // Marca d'água de data/hora/GPS
+          const nowStr = new Date().toLocaleString('pt-BR');
+          const gpsStr = state.gps ? `GPS: ${state.gps.lat}, ${state.gps.lng}` : 'GPS: N/D';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+          ctx.fillRect(0, h - 38, w, 38);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(`SIS-CAMPO • ${nowStr} • ${gpsStr}`, 10, h - 14);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          if (!state.answers[activePhotoItemId]) {
+            state.answers[activePhotoItemId] = { status: '', detail: '', note: '', photos: [] };
+          }
+          state.answers[activePhotoItemId].photos.push({
+            dataUrl: compressedDataUrl,
+            timestamp: nowStr,
+            gpsText: gpsStr
+          });
+          saveState();
+          renderBlocks();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhoto(itemId, photoIdx) {
+      if (state.answers[itemId] && state.answers[itemId].photos) {
+        state.answers[itemId].photos.splice(photoIdx, 1);
+        saveState();
+        renderBlocks();
+      }
+    }
+
+    function updateProgress() {
+      let total = 0, answered = 0, c = 0, nc = 0, p = 0, na = 0;
+      SCHEMA.forEach((b) => {
+        b.items.forEach((it) => {
+          total++;
+          const st = state.answers[it.id]?.status;
+          if (st) {
+            answered++;
+            if (st === 'Conforme') c++;
+            else if (st === 'Não Conforme') nc++;
+            else if (st === 'Parcial') p++;
+            else if (st === 'N/A') na++;
+          }
+        });
+      });
+      const pct = total ? Math.round((answered / total) * 100) : 0;
+      document.getElementById('progress-label').textContent = `Progresso: ${answered} / ${total} itens (${pct}%)`;
+      document.getElementById('summary-counts').textContent = `C:${c} | NC:${nc} | P:${p} | N/A:${na}`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+    }
+
+    // Assinatura Digital Touch/Mouse
+    let sigCanvas, sigCtx, isDrawing = false;
+    function initSignaturePad() {
+      sigCanvas = document.getElementById('sig-canvas');
+      sigCtx = sigCanvas.getContext('2d');
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      sigCanvas.width = sigCanvas.offsetWidth * ratio;
+      sigCanvas.height = sigCanvas.offsetHeight * ratio;
+      sigCtx.scale(ratio, ratio);
+      sigCtx.lineWidth = 2.2;
+      sigCtx.lineCap = 'round';
+      sigCtx.strokeStyle = '#0f172a';
+
+      if (state.signatureDataUrl) {
+        const img = new Image();
+        img.onload = () => sigCtx.drawImage(img, 0, 0, sigCanvas.offsetWidth, sigCanvas.offsetHeight);
+        img.src = state.signatureDataUrl;
+      }
+
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      };
+
+      const start = (e) => {
+        isDrawing = true;
+        const pos = getPos(e);
+        sigCtx.beginPath();
+        sigCtx.moveTo(pos.x, pos.y);
+      };
+      const move = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        sigCtx.lineTo(pos.x, pos.y);
+        sigCtx.stroke();
+      };
+      const end = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        state.signatureDataUrl = sigCanvas.toDataURL('image/png');
+        saveState();
+      };
+
+      sigCanvas.addEventListener('mousedown', start);
+      sigCanvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      sigCanvas.addEventListener('touchstart', start, { passive: false });
+      sigCanvas.addEventListener('touchmove', move, { passive: false });
+      sigCanvas.addEventListener('touchend', end);
+    }
+
+    function clearSignature() {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      state.signatureDataUrl = '';
+      saveState();
+    }
+
+    function confirmNewVisit() {
+      if (!confirm('Deseja limpar os dados desta vistoria para iniciar uma nova? O nome do fiscal será mantido.')) return;
+      const keepFiscal = state.fiscal_nome;
+      const now = new Date();
+      state = {
+        fiscal_nome: keepFiscal,
+        unidade_nome: '',
+        turno: 'Manhã',
+        data_visita: now.toISOString().split('T')[0],
+        hora_inicio: now.toTimeString().slice(0, 5),
+        gps: null,
+        meta: {},
+        answers: {},
+        blockNotes: {},
+        signatureDataUrl: ''
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      location.reload();
+    }
+
+    function validateBeforeExport() {
+      if (!state.fiscal_nome.trim() || !state.unidade_nome.trim()) {
+        alert('Por favor, preencha o Nome do Fiscal e a Unidade Fiscalizada antes de exportar.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return false;
+      }
+      return true;
+    }
+
+    function getFileBaseName() {
+      const unit = (state.unidade_nome || 'Unidade').replace(/[^a-zA-Z0-9À-ÿ]+/g, '_');
+      const dt = state.data_visita || 'data';
+      return `Fiscalizacao_${unit}_${dt}`;
+    }
+
+    function dataURLToUint8Array(dataURL) {
+      const base64 = dataURL.split(',')[1];
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    // EXPORTAÇÃO WORD (.DOCX)
+    async function exportDOCX() {
+      if (!validateBeforeExport()) return;
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, BorderStyle } = window.docx;
+
+      const horaFim = new Date().toTimeString().slice(0, 5);
+      const gpsStr = state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.acc}m)` : 'Não capturado';
+
+      const children = [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text: 'RELATÓRIO DE CONTROLE DE FISCALIZAÇÃO EXTERNA', bold: true, size: 28 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 200 },
+          children: [new TextRun({ text: 'Vistoria Técnica In Loco — SIS-CAMPO', size: 20, color: '555555' })]
+        }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            makeDocxRow('Fiscal Responsável:', state.fiscal_nome, 'Unidade:', state.unidade_nome),
+            makeDocxRow('Data da Visita:', state.data_visita.split('-').reverse().join('/'), 'Turno:', state.turno),
+            makeDocxRow('Horário (Início / Fim):', `${state.hora_inicio} às ${horaFim}`, 'Geolocalização:', gpsStr)
+          ]
+        }),
+        new Paragraph({ text: '', spacing: { after: 150 } })
+      ];
+
+      const collectedPhotos = [];
+
+      SCHEMA.forEach((block) => {
+        children.push(
+          new Paragraph({
+            spacing: { before: 200, after: 80 },
+            children: [new TextRun({ text: block.title.toUpperCase(), bold: true, size: 22, color: '0F172A' })]
+          })
+        );
+
+        if (block.meta.length) {
+          block.meta.forEach((m) => {
+            const val = state.meta[m.id] || 'Não informado';
+            children.push(
+              new Paragraph({
+                spacing: { after: 40 },
+                children: [
+                  new TextRun({ text: `${m.label}: `, bold: true, size: 19 }),
+                  new TextRun({ text: val, size: 19 })
+                ]
+              })
+            );
+          });
+        }
+
+        const itemRows = [
+          new TableRow({
+            children: [
+              new TableCell({ width: { size: 58, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Item Verificado', bold: true, size: 18 })] })] }),
+              new TableCell({ width: { size: 17, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Situação', bold: true, size: 18 })] })] }),
+              new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: 'Detalhamento / Obs.', bold: true, size: 18 })] })] })
+            ]
+          })
+        ];
+
+        block.items.forEach((item) => {
+          const ans = state.answers[item.id] || {};
+          const st = ans.status || 'Não respondido';
+          const obsParts = [];
+          if (ans.detail) obsParts.push(`${item.detailLabel}: ${ans.detail}`);
+          if (ans.note) obsParts.push(ans.note);
+          if (ans.photos && ans.photos.length) {
+            obsParts.push(`[${ans.photos.length} foto(s) anexa(s)]`);
+            ans.photos.forEach((p) => collectedPhotos.push({ block: block.title, item: item.label, ...p }));
+          }
+
+          itemRows.push(
+            new TableRow({
+              children: [
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: item.label, size: 18 })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: st, bold: st === 'Não Conforme', size: 18 })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: obsParts.join(' | ') || '-', size: 18 })] })] })
+              ]
+            })
+          );
+        });
+
+        children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: itemRows }));
+
+        if (state.blockNotes[block.id]) {
+          children.push(
+            new Paragraph({
+              spacing: { before: 60, after: 100 },
+              children: [
+                new TextRun({ text: 'Observações do Setor: ', bold: true, size: 18 }),
+                new TextRun({ text: state.blockNotes[block.id], size: 18 })
+              ]
+            })
+          );
+        }
+      });
+
+      // Bloco de Assinatura
+      children.push(new Paragraph({ text: '', spacing: { before: 300 } }));
+      if (state.signatureDataUrl) {
+        children.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [
+              new ImageRun({
+                data: dataURLToUint8Array(state.signatureDataUrl),
+                transformation: { width: 220, height: 75 }
+              })
+            ]
+          })
+        );
+      }
+      children.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text: '____________________________________________________', size: 20 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text: state.fiscal_nome, bold: true, size: 20 })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [new TextRun({ text: 'Assinatura do Fiscal Responsável', size: 18, color: '555555' })]
+        })
+      );
+
+      // Anexo Fotográfico
+      if (collectedPhotos.length) {
+        children.push(
+          new Paragraph({
+            pageBreakBefore: true,
+            spacing: { after: 150 },
+            children: [new TextRun({ text: 'ANEXO FOTOGRÁFICO DA VISTORIA', bold: true, size: 24 })]
+          })
+        );
+        collectedPhotos.forEach((ph, i) => {
+          children.push(
+            new Paragraph({
+              spacing: { before: 120, after: 40 },
+              children: [new TextRun({ text: `Foto ${i + 1} — ${ph.block}: ${ph.item}`, bold: true, size: 18 })]
+            }),
+            new Paragraph({
+              children: [
+                new ImageRun({
+                  data: dataURLToUint8Array(ph.dataUrl),
+                  transformation: { width: 360, height: 240 }
+                })
+              ]
+            })
+          );
+        });
+      }
+
+      const doc = new Document({ sections: [{ children }] });
+      const blob = await Packer.toBlob(doc);
+      downloadBlob(blob, `${getFileBaseName()}.docx`);
+    }
+
+    function makeDocxRow(k1, v1, k2, v2) {
+      const { TableRow, TableCell, Paragraph, TextRun, WidthType } = window.docx;
+      return new TableRow({
+        children: [
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: k1, bold: true, size: 18 })] })] }),
+          new TableCell({ width: { size: 30, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: v1 || '-', size: 18 })] })] }),
+          new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: k2, bold: true, size: 18 })] })] }),
+          new TableCell({ width: { size: 30, type: WidthType.PERCENTAGE }, children: [new Paragraph({ children: [new TextRun({ text: v2 || '-', size: 18 })] })] })
+        ]
+      });
+    }
+
+    // EXPORTAÇÃO PDF (.PDF)
+    function exportPDF() {
+      if (!validateBeforeExport()) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 14;
+      const maxW = pageW - margin * 2;
+      let y = 16;
+
+      const checkPage = (needed = 12) => {
+        if (y + needed > pageH - 16) {
+          doc.addPage();
+          y = 16;
+        }
+      };
+
+      // Cabeçalho
+      doc.setFillColor(15, 23, 42);
+      doc.rect(margin, y - 5, maxW, 14, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('RELATÓRIO DE CONTROLE DE FISCALIZAÇÃO EXTERNA', pageW / 2, y + 3, { align: 'center' });
+      y += 14;
+
+      doc.setTextColor(20, 20, 20);
+      doc.setFontSize(9);
+      const horaFim = new Date().toTimeString().slice(0, 5);
+      const gpsStr = state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.acc}m)` : 'Não capturado';
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Fiscal: `, margin, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(state.fiscal_nome, margin + 13, y);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Unidade: `, margin + 95, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(state.unidade_nome, margin + 111, y);
+      y += 5.5;
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Data: `, margin, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(state.data_visita.split('-').reverse().join('/'), margin + 11, y);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Turno: `, margin + 45, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(state.turno, margin + 57, y);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Horário: `, margin + 95, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`${state.hora_inicio} às ${horaFim}`, margin + 110, y);
+      y += 5.5;
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Geolocalização: `, margin, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(gpsStr, margin + 27, y);
+      y += 8;
+
+      const collectedPhotos = [];
+
+      SCHEMA.forEach((block) => {
+        checkPage(16);
+        doc.setFillColor(226, 232, 240);
+        doc.rect(margin, y - 4, maxW, 7, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(block.title.toUpperCase(), margin + 2, y + 1);
+        y += 7;
+
+        doc.setFontSize(8.5);
+        block.meta.forEach((m) => {
+          checkPage(6);
+          const line = `${m.label}: ${state.meta[m.id] || 'Não informado'}`;
+          const split = doc.splitTextToSize(line, maxW);
+          doc.setFont('helvetica', 'normal');
+          doc.text(split, margin + 2, y);
+          y += split.length * 4.2;
+        });
+
+        block.items.forEach((item) => {
+          const ans = state.answers[item.id] || {};
+          const st = ans.status || 'Não respondido';
+          const obsParts = [];
+          if (ans.detail) obsParts.push(`${item.detailLabel}: ${ans.detail}`);
+          if (ans.note) obsParts.push(`Obs: ${ans.note}`);
+          if (ans.photos && ans.photos.length) {
+            obsParts.push(`[${ans.photos.length} foto(s)]`);
+            ans.photos.forEach((p) => collectedPhotos.push({ block: block.title, item: item.label, ...p }));
+          }
+
+          const fullText = `• ${item.label}  [${st.toUpperCase()}]${obsParts.length ? ' — ' + obsParts.join(' | ') : ''}`;
+          const lines = doc.splitTextToSize(fullText, maxW - 3);
+          checkPage(lines.length * 4.3 + 2);
+
+          if (st === 'Não Conforme') doc.setTextColor(185, 28, 28);
+          else if (st === 'Parcial') doc.setTextColor(180, 83, 9);
+          else doc.setTextColor(30, 41, 59);
+
+          doc.setFont('helvetica', st === 'Não Conforme' ? 'bold' : 'normal');
+          doc.text(lines, margin + 2, y);
+          y += lines.length * 4.3 + 1;
+        });
+
+        if (state.blockNotes[block.id]) {
+          const noteLines = doc.splitTextToSize(`Observações do Setor: ${state.blockNotes[block.id]}`, maxW - 3);
+          checkPage(noteLines.length * 4.3 + 2);
+          doc.setTextColor(51, 65, 85);
+          doc.setFont('helvetica', 'italic');
+          doc.text(noteLines, margin + 2, y);
+          y += noteLines.length * 4.3 + 2;
+        }
+        y += 3;
+      });
+
+      // Assinatura
+      checkPage(38);
+      y += 6;
+      if (state.signatureDataUrl) {
+        doc.addImage(state.signatureDataUrl, 'PNG', pageW / 2 - 30, y, 60, 20);
+        y += 22;
+      } else {
+        y += 14;
+      }
+      doc.setTextColor(15, 23, 42);
+      doc.line(pageW / 2 - 45, y, pageW / 2 + 45, y);
+      y += 4.5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text(state.fiscal_nome, pageW / 2, y, { align: 'center' });
+      y += 4;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('Assinatura do Fiscal Responsável', pageW / 2, y, { align: 'center' });
+
+      // Anexo Fotográfico
+      if (collectedPhotos.length) {
+        doc.addPage();
+        y = 16;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.text('ANEXO FOTOGRÁFICO DA VISTORIA', margin, y);
+        y += 8;
+
+        collectedPhotos.forEach((ph, idx) => {
+          checkPage(72);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          const cap = doc.splitTextToSize(`Foto ${idx + 1} — ${ph.block}: ${ph.item}`, maxW);
+          doc.text(cap, margin, y);
+          y += cap.length * 4 + 1;
+          doc.addImage(ph.dataUrl, 'JPEG', margin, y, 95, 60);
+          y += 66;
+        });
+      }
+
+      doc.save(`${getFileBaseName()}.pdf`);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
