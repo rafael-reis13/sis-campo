@@ -26,7 +26,7 @@
           <span class="bg-emerald-500 text-slate-950 font-bold text-xs px-2 py-0.5 rounded">SIS-CAMPO</span>
           <h1 class="font-bold text-base tracking-tight">Fiscalização Externa</h1>
         </div>
-        <p class="text-[11px] text-slate-400">100% Local &amp; Offline • Exportação Word e PDF</p>
+        <p class="text-[11px] text-slate-400">100% Local &amp; Offline • Word e PDF com Fotos</p>
       </div>
       <div class="flex items-center gap-2">
         <span id="net-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-900/70 text-emerald-300 border border-emerald-700">
@@ -40,7 +40,7 @@
       <div class="max-w-3xl mx-auto">
         <div class="flex justify-between text-xs text-slate-300 mb-1">
           <span id="progress-label">Progresso: 0 / 54 itens</span>
-          <span id="summary-counts" class="font-mono text-[11px]">C:0 | NC:0 | P:0 | N/A:0</span>
+          <span id="summary-counts" class="font-mono text-[11px]">C:0 | NC:0 | P:0 | N/A:0 | Fotos:0</span>
         </div>
         <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
           <div id="progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -54,7 +54,7 @@
     <!-- Bloco 0: Identificação da Vistoria -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">1. Identificação da Vistoria</h2>
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">Identificação da Vistoria</h2>
         <button type="button" onclick="captureGPS()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300">
           📍 Atualizar GPS
         </button>
@@ -63,12 +63,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Completo do Fiscal *</label>
-          <input id="fiscal_nome" type="text" placeholder="Nome" oninput="saveState()"
+          <input id="fiscal_nome" type="text" placeholder="Digite o nome do fiscal" oninput="saveState()"
             class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Unidade Fiscalizada *</label>
-          <input id="unidade_nome" type="text" list="unidades-sugeridas" placeholder="Digite ou selecione a unidade" oninput="saveState()"
+          <input id="unidade_nome" type="text" placeholder="Digite o nome da unidade" oninput="saveState()"
             class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none" />
         </div>
         <div>
@@ -109,6 +109,32 @@
     <!-- Container dos 13 Blocos -->
     <div id="blocks-container" class="space-y-4"></div>
 
+    <!-- Galeria Geral de Fotos da Vistoria -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+        <div>
+          <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">Evidências Fotográficas Gerais</h2>
+          <p class="text-xs text-slate-500">Adicione fotos panorâmicas, fachada ou registros que não estejam vinculados a um item específico.</p>
+        </div>
+        <button type="button" onclick="triggerGeneralPhoto()"
+          class="bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3 py-2 rounded-lg shadow-xs">
+          📷 Adicionar Foto Geral
+        </button>
+      </div>
+      <div id="general-photos-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Campo Geral de Observações da Vistoria -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+      <div class="border-b border-slate-100 pb-2">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-800">Observações Gerais da Vistoria</h2>
+        <p class="text-xs text-slate-500">Registre apontamentos consolidados, encaminhamentos ou situações atípicas observadas na unidade.</p>
+      </div>
+      <textarea id="observacoes_gerais" rows="4" placeholder="Digite aqui as observações gerais da fiscalização..."
+        oninput="saveState()"
+        class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none"></textarea>
+    </section>
+
     <!-- Assinatura do Fiscal -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -143,8 +169,9 @@
     </div>
   </footer>
 
-  <!-- Input de Câmera Oculto -->
+  <!-- Inputs de Câmera Ocultos -->
   <input id="photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+  <input id="general-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleGeneralPhotoSelected(event)" />
 
   <script>
     const SCHEMA = [
@@ -331,7 +358,7 @@
       }
     ];
 
-    const STORAGE_KEY = 'sis_campo_vistoria_atual_v1';
+    const STORAGE_KEY = 'sis_campo_vistoria_atual_v2';
     let state = {
       fiscal_nome: '',
       unidade_nome: '',
@@ -340,8 +367,10 @@
       hora_inicio: '',
       gps: null,
       meta: {},
-      answers: {}, // { itemId: { status, detail, note, photos: [{ dataUrl, timestamp, gpsText }] } }
+      answers: {}, // { itemId: { status, detail, note, photos: [{ dataUrl, width, height, caption, timestamp, gpsText }] } }
       blockNotes: {},
+      generalPhotos: [], // [{ dataUrl, width, height, caption, timestamp, gpsText }]
+      observacoes_gerais: '',
       signatureDataUrl: ''
     };
 
@@ -352,10 +381,11 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('sis_campo_vistoria_atual_v1');
       if (saved) {
         try { state = { ...state, ...JSON.parse(saved) }; } catch (e) {}
       }
+      if (!Array.isArray(state.generalPhotos)) state.generalPhotos = [];
 
       const now = new Date();
       if (!state.data_visita) state.data_visita = now.toISOString().split('T')[0];
@@ -366,6 +396,7 @@
       document.getElementById('turno').value = state.turno || 'Manhã';
       document.getElementById('data_visita').value = state.data_visita;
       document.getElementById('hora_inicio').value = state.hora_inicio;
+      document.getElementById('observacoes_gerais').value = state.observacoes_gerais || '';
 
       updateSigCaption();
       updateGPSDisplay();
@@ -373,6 +404,7 @@
 
       renderPills();
       renderBlocks();
+      renderGeneralPhotos();
       updateProgress();
       initSignaturePad();
       updateNetworkBadge();
@@ -398,11 +430,12 @@
       state.turno = document.getElementById('turno').value;
       state.data_visita = document.getElementById('data_visita').value;
       state.hora_inicio = document.getElementById('hora_inicio').value;
+      state.observacoes_gerais = document.getElementById('observacoes_gerais').value;
       updateSigCaption();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        alert('Aviso: Limite de armazenamento local próximo. Exporte o relatório em breve ou reduza o número de fotos.');
+        alert('Aviso: Limite de armazenamento local do navegador atingido. Exporte o relatório agora ou remova alguma foto excedente.');
       }
       updateProgress();
     }
@@ -522,16 +555,22 @@
                 </button>
               </div>
 
-              <!-- Miniaturas de Fotos -->
+              <!-- Fotos com legenda editável -->
               ${(ans.photos && ans.photos.length) ? `
-                <div class="flex gap-2 overflow-x-auto pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   ${ans.photos.map((p, pIdx) => `
-                    <div class="relative shrink-0 w-20 h-20 rounded-lg overflow-hidden border border-slate-300">
-                      <img src="${p.dataUrl}" class="w-full h-full object-cover" />
-                      <button type="button" onclick="removePhoto('${item.id}', ${pIdx})"
-                        class="absolute top-0.5 right-0.5 bg-rose-600 text-white rounded-full w-5 h-5 text-[10px] font-bold flex items-center justify-center shadow">
-                        ✕
-                      </button>
+                    <div class="border border-slate-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
+                      <div class="relative w-full h-36 rounded-md overflow-hidden border border-slate-200 bg-black">
+                        <img src="${p.dataUrl}" class="w-full h-full object-contain" />
+                        <button type="button" onclick="removePhoto('${item.id}', ${pIdx})"
+                          class="absolute top-1.5 right-1.5 bg-rose-600 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center shadow">
+                          ✕
+                        </button>
+                      </div>
+                      <input type="text" value="${escapeHtml(p.caption || '')}"
+                        placeholder="Legenda da foto (opcional)..."
+                        oninput="updatePhotoCaption('${item.id}', ${pIdx}, this.value)"
+                        class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-slate-700" />
                     </div>
                   `).join('')}
                 </div>
@@ -564,6 +603,33 @@
       }).join('');
     }
 
+    function renderGeneralPhotos() {
+      const container = document.getElementById('general-photos-container');
+      if (!state.generalPhotos || !state.generalPhotos.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic">Nenhuma foto geral adicionada. Você também pode tirar fotos diretamente dentro de cada item do checklist acima.</p>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${state.generalPhotos.map((p, idx) => `
+            <div class="border border-slate-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
+              <div class="relative w-full h-40 rounded-md overflow-hidden border border-slate-200 bg-black">
+                <img src="${p.dataUrl}" class="w-full h-full object-contain" />
+                <button type="button" onclick="removeGeneralPhoto(${idx})"
+                  class="absolute top-1.5 right-1.5 bg-rose-600 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center shadow">
+                  ✕
+                </button>
+              </div>
+              <input type="text" value="${escapeHtml(p.caption || '')}"
+                placeholder="Descreva esta foto (ex.: Fachada da unidade)..."
+                oninput="updateGeneralPhotoCaption(${idx}, this.value)"
+                class="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-slate-700" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
     function setItemStatus(itemId, status) {
       if (!state.answers[itemId]) state.answers[itemId] = { status: '', detail: '', note: '', photos: [] };
       state.answers[itemId].status = status;
@@ -575,6 +641,20 @@
       if (!state.answers[itemId]) state.answers[itemId] = { status: '', detail: '', note: '', photos: [] };
       state.answers[itemId][field] = value;
       saveState();
+    }
+
+    function updatePhotoCaption(itemId, photoIdx, val) {
+      if (state.answers[itemId] && state.answers[itemId].photos[photoIdx]) {
+        state.answers[itemId].photos[photoIdx].caption = val;
+        saveState();
+      }
+    }
+
+    function updateGeneralPhotoCaption(photoIdx, val) {
+      if (state.generalPhotos[photoIdx]) {
+        state.generalPhotos[photoIdx].caption = val;
+        saveState();
+      }
     }
 
     function markBlockAllConforme(blockId) {
@@ -597,15 +677,18 @@
       input.click();
     }
 
-    function handlePhotoSelected(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file || !activePhotoItemId) return;
+    function triggerGeneralPhoto() {
+      const input = document.getElementById('general-photo-input');
+      input.value = '';
+      input.click();
+    }
 
+    function processImageFile(file, callback) {
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          const maxDim = 900;
+          const maxDim = 960;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -621,27 +704,49 @@
           // Marca d'água de data/hora/GPS
           const nowStr = new Date().toLocaleString('pt-BR');
           const gpsStr = state.gps ? `GPS: ${state.gps.lat}, ${state.gps.lng}` : 'GPS: N/D';
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-          ctx.fillRect(0, h - 38, w, 38);
+          const barH = Math.max(28, Math.round(h * 0.055));
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+          ctx.fillRect(0, h - barH, w, barH);
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.fillText(`SIS-CAMPO • ${nowStr} • ${gpsStr}`, 10, h - 14);
+          ctx.font = `bold ${Math.max(11, Math.round(barH * 0.42))}px sans-serif`;
+          ctx.fillText(`SIS-CAMPO • ${nowStr} • ${gpsStr}`, 10, h - Math.round(barH * 0.3));
 
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          if (!state.answers[activePhotoItemId]) {
-            state.answers[activePhotoItemId] = { status: '', detail: '', note: '', photos: [] };
-          }
-          state.answers[activePhotoItemId].photos.push({
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          callback({
             dataUrl: compressedDataUrl,
+            width: w,
+            height: h,
+            caption: '',
             timestamp: nowStr,
             gpsText: gpsStr
           });
-          saveState();
-          renderBlocks();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !activePhotoItemId) return;
+      processImageFile(file, (photoObj) => {
+        if (!state.answers[activePhotoItemId]) {
+          state.answers[activePhotoItemId] = { status: '', detail: '', note: '', photos: [] };
+        }
+        state.answers[activePhotoItemId].photos.push(photoObj);
+        saveState();
+        renderBlocks();
+      });
+    }
+
+    function handleGeneralPhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      processImageFile(file, (photoObj) => {
+        state.generalPhotos.push(photoObj);
+        saveState();
+        renderGeneralPhotos();
+      });
     }
 
     function removePhoto(itemId, photoIdx) {
@@ -650,6 +755,52 @@
         saveState();
         renderBlocks();
       }
+    }
+
+    function removeGeneralPhoto(photoIdx) {
+      state.generalPhotos.splice(photoIdx, 1);
+      saveState();
+      renderGeneralPhotos();
+    }
+
+    function getAllPhotos() {
+      const all = [];
+      SCHEMA.forEach((block) => {
+        block.items.forEach((item) => {
+          const ans = state.answers[item.id];
+          if (ans && Array.isArray(ans.photos)) {
+            ans.photos.forEach((p) => {
+              all.push({
+                block: block.title,
+                item: item.label,
+                status: ans.status || 'Não respondido',
+                caption: p.caption || '',
+                dataUrl: p.dataUrl,
+                width: p.width || 800,
+                height: p.height || 600,
+                timestamp: p.timestamp || '',
+                gpsText: p.gpsText || ''
+              });
+            });
+          }
+        });
+      });
+      if (Array.isArray(state.generalPhotos)) {
+        state.generalPhotos.forEach((p) => {
+          all.push({
+            block: 'Registro Geral da Unidade',
+            item: p.caption ? p.caption : 'Evidência Fotográfica Geral',
+            status: 'Registro',
+            caption: p.caption || '',
+            dataUrl: p.dataUrl,
+            width: p.width || 800,
+            height: p.height || 600,
+            timestamp: p.timestamp || '',
+            gpsText: p.gpsText || ''
+          });
+        });
+      }
+      return all;
     }
 
     function updateProgress() {
@@ -667,9 +818,10 @@
           }
         });
       });
+      const totalFotos = getAllPhotos().length;
       const pct = total ? Math.round((answered / total) * 100) : 0;
       document.getElementById('progress-label').textContent = `Progresso: ${answered} / ${total} itens (${pct}%)`;
-      document.getElementById('summary-counts').textContent = `C:${c} | NC:${nc} | P:${p} | N/A:${na}`;
+      document.getElementById('summary-counts').textContent = `C:${c} | NC:${nc} | P:${p} | N/A:${na} | Fotos:${totalFotos}`;
       document.getElementById('progress-bar').style.width = `${pct}%`;
     }
 
@@ -747,6 +899,8 @@
         meta: {},
         answers: {},
         blockNotes: {},
+        generalPhotos: [],
+        observacoes_gerais: '',
         signatureDataUrl: ''
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -777,13 +931,22 @@
       return bytes;
     }
 
-    // EXPORTAÇÃO WORD (.DOCX)
+    function fitDimensions(origW, origH, maxW, maxH) {
+      const ratio = Math.min(maxW / origW, maxH / origH);
+      return {
+        w: Math.round(origW * ratio),
+        h: Math.round(origH * ratio)
+      };
+    }
+
+    // EXPORTAÇÃO WORD (.DOCX) COM RELATÓRIO FOTOGRÁFICO INTEGRADO
     async function exportDOCX() {
       if (!validateBeforeExport()) return;
-      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, BorderStyle } = window.docx;
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun } = window.docx;
 
       const horaFim = new Date().toTimeString().slice(0, 5);
       const gpsStr = state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.acc}m)` : 'Não capturado';
+      const allPhotos = getAllPhotos();
 
       const children = [
         new Paragraph({
@@ -800,13 +963,14 @@
           rows: [
             makeDocxRow('Fiscal Responsável:', state.fiscal_nome, 'Unidade:', state.unidade_nome),
             makeDocxRow('Data da Visita:', state.data_visita.split('-').reverse().join('/'), 'Turno:', state.turno),
-            makeDocxRow('Horário (Início / Fim):', `${state.hora_inicio} às ${horaFim}`, 'Geolocalização:', gpsStr)
+            makeDocxRow('Horário (Início / Fim):', `${state.hora_inicio} às ${horaFim}`, 'Geolocalização:', gpsStr),
+            makeDocxRow('Total de Fotos:', `${allPhotos.length} evidência(s)`, 'Origem:', 'Registro Offline In Loco')
           ]
         }),
         new Paragraph({ text: '', spacing: { after: 150 } })
       ];
 
-      const collectedPhotos = [];
+      let globalPhotoCounter = 0;
 
       SCHEMA.forEach((block) => {
         children.push(
@@ -848,8 +1012,11 @@
           if (ans.detail) obsParts.push(`${item.detailLabel}: ${ans.detail}`);
           if (ans.note) obsParts.push(ans.note);
           if (ans.photos && ans.photos.length) {
-            obsParts.push(`[${ans.photos.length} foto(s) anexa(s)]`);
-            ans.photos.forEach((p) => collectedPhotos.push({ block: block.title, item: item.label, ...p }));
+            const nums = ans.photos.map(() => {
+              globalPhotoCounter++;
+              return `Foto ${globalPhotoCounter}`;
+            });
+            obsParts.push(`[Ver ${nums.join(', ')} no Relatório Fotográfico]`);
           }
 
           itemRows.push(
@@ -878,8 +1045,60 @@
         }
       });
 
+      // Observações Gerais da Vistoria
+      if (state.observacoes_gerais && state.observacoes_gerais.trim()) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 220, after: 80 },
+            children: [new TextRun({ text: 'OBSERVAÇÕES GERAIS DA VISTORIA', bold: true, size: 22, color: '0F172A' })]
+          }),
+          new Paragraph({
+            spacing: { after: 120 },
+            children: [new TextRun({ text: state.observacoes_gerais.trim(), size: 20 })]
+          })
+        );
+      }
+
+      // Relatório Fotográfico no Word (antes da assinatura final)
+      if (allPhotos.length) {
+        children.push(
+          new Paragraph({
+            pageBreakBefore: true,
+            spacing: { after: 120 },
+            children: [new TextRun({ text: 'RELATÓRIO FOTOGRÁFICO DA VISTORIA', bold: true, size: 24, color: '0F172A' })]
+          })
+        );
+
+        allPhotos.forEach((ph, idx) => {
+          const dims = fitDimensions(ph.width, ph.height, 440, 300);
+          children.push(
+            new Paragraph({
+              spacing: { before: 140, after: 30 },
+              children: [
+                new TextRun({ text: `FOTO ${idx + 1} — ${ph.block}`, bold: true, size: 19, color: '0F172A' }),
+                new TextRun({ text: ` (${ph.status})`, bold: true, size: 18, color: '555555' })
+              ]
+            }),
+            new Paragraph({
+              spacing: { after: 40 },
+              children: [new TextRun({ text: `Referência: ${ph.item}${ph.caption && ph.caption !== ph.item ? ' — Legenda: ' + ph.caption : ''}`, size: 18 })]
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 100 },
+              children: [
+                new ImageRun({
+                  data: dataURLToUint8Array(ph.dataUrl),
+                  transformation: { width: dims.w, height: dims.h }
+                })
+              ]
+            })
+          );
+        });
+      }
+
       // Bloco de Assinatura
-      children.push(new Paragraph({ text: '', spacing: { before: 300 } }));
+      children.push(new Paragraph({ text: '', spacing: { before: 260 } }));
       if (state.signatureDataUrl) {
         children.push(
           new Paragraph({
@@ -908,33 +1127,6 @@
         })
       );
 
-      // Anexo Fotográfico
-      if (collectedPhotos.length) {
-        children.push(
-          new Paragraph({
-            pageBreakBefore: true,
-            spacing: { after: 150 },
-            children: [new TextRun({ text: 'ANEXO FOTOGRÁFICO DA VISTORIA', bold: true, size: 24 })]
-          })
-        );
-        collectedPhotos.forEach((ph, i) => {
-          children.push(
-            new Paragraph({
-              spacing: { before: 120, after: 40 },
-              children: [new TextRun({ text: `Foto ${i + 1} — ${ph.block}: ${ph.item}`, bold: true, size: 18 })]
-            }),
-            new Paragraph({
-              children: [
-                new ImageRun({
-                  data: dataURLToUint8Array(ph.dataUrl),
-                  transformation: { width: 360, height: 240 }
-                })
-              ]
-            })
-          );
-        });
-      }
-
       const doc = new Document({ sections: [{ children }] });
       const blob = await Packer.toBlob(doc);
       downloadBlob(blob, `${getFileBaseName()}.docx`);
@@ -952,7 +1144,7 @@
       });
     }
 
-    // EXPORTAÇÃO PDF (.PDF)
+    // EXPORTAÇÃO PDF (.PDF) COM RELATÓRIO FOTOGRÁFICO INTEGRADO
     function exportPDF() {
       if (!validateBeforeExport()) return;
       const { jsPDF } = window.jspdf;
@@ -970,6 +1162,8 @@
         }
       };
 
+      const allPhotos = getAllPhotos();
+
       // Cabeçalho
       doc.setFillColor(15, 23, 42);
       doc.rect(margin, y - 5, maxW, 14, 'F');
@@ -985,39 +1179,44 @@
       const gpsStr = state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.acc}m)` : 'Não capturado';
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Fiscal: `, margin, y);
+      doc.text('Fiscal: ', margin, y);
       doc.setFont('helvetica', 'normal');
       doc.text(state.fiscal_nome, margin + 13, y);
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Unidade: `, margin + 95, y);
+      doc.text('Unidade: ', margin + 95, y);
       doc.setFont('helvetica', 'normal');
       doc.text(state.unidade_nome, margin + 111, y);
       y += 5.5;
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Data: `, margin, y);
+      doc.text('Data: ', margin, y);
       doc.setFont('helvetica', 'normal');
       doc.text(state.data_visita.split('-').reverse().join('/'), margin + 11, y);
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Turno: `, margin + 45, y);
+      doc.text('Turno: ', margin + 45, y);
       doc.setFont('helvetica', 'normal');
       doc.text(state.turno, margin + 57, y);
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Horário: `, margin + 95, y);
+      doc.text('Horário: ', margin + 95, y);
       doc.setFont('helvetica', 'normal');
       doc.text(`${state.hora_inicio} às ${horaFim}`, margin + 110, y);
       y += 5.5;
 
       doc.setFont('helvetica', 'bold');
-      doc.text(`Geolocalização: `, margin, y);
+      doc.text('Geolocalização: ', margin, y);
       doc.setFont('helvetica', 'normal');
       doc.text(gpsStr, margin + 27, y);
+
+      doc.setFont('helvetica', 'bold');
+      doc.text('Fotos: ', margin + 95, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`${allPhotos.length} evidência(s)`, margin + 107, y);
       y += 8;
 
-      const collectedPhotos = [];
+      let globalPhotoCounter = 0;
 
       SCHEMA.forEach((block) => {
         checkPage(16);
@@ -1030,6 +1229,7 @@
         y += 7;
 
         doc.setFontSize(8.5);
+        doc.setTextColor(30, 41, 59);
         block.meta.forEach((m) => {
           checkPage(6);
           const line = `${m.label}: ${state.meta[m.id] || 'Não informado'}`;
@@ -1046,8 +1246,11 @@
           if (ans.detail) obsParts.push(`${item.detailLabel}: ${ans.detail}`);
           if (ans.note) obsParts.push(`Obs: ${ans.note}`);
           if (ans.photos && ans.photos.length) {
-            obsParts.push(`[${ans.photos.length} foto(s)]`);
-            ans.photos.forEach((p) => collectedPhotos.push({ block: block.title, item: item.label, ...p }));
+            const nums = ans.photos.map(() => {
+              globalPhotoCounter++;
+              return `Foto ${globalPhotoCounter}`;
+            });
+            obsParts.push(`[Ver ${nums.join(', ')} no Relatório Fotográfico]`);
           }
 
           const fullText = `• ${item.label}  [${st.toUpperCase()}]${obsParts.length ? ' — ' + obsParts.join(' | ') : ''}`;
@@ -1074,6 +1277,68 @@
         y += 3;
       });
 
+      // Observações Gerais
+      if (state.observacoes_gerais && state.observacoes_gerais.trim()) {
+        checkPage(20);
+        doc.setFillColor(226, 232, 240);
+        doc.rect(margin, y - 4, maxW, 7, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text('OBSERVAÇÕES GERAIS DA VISTORIA', margin + 2, y + 1);
+        y += 7;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(30, 41, 59);
+        const genLines = doc.splitTextToSize(state.observacoes_gerais.trim(), maxW - 2);
+        checkPage(genLines.length * 4.3 + 4);
+        doc.text(genLines, margin + 2, y);
+        y += genLines.length * 4.3 + 4;
+      }
+
+      // Relatório Fotográfico no PDF (antes da assinatura final)
+      if (allPhotos.length) {
+        doc.addPage();
+        y = 16;
+        doc.setFillColor(15, 23, 42);
+        doc.rect(margin, y - 5, maxW, 10, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.text('RELATÓRIO FOTOGRÁFICO DA VISTORIA', pageW / 2, y + 1.5, { align: 'center' });
+        y += 11;
+
+        allPhotos.forEach((ph, idx) => {
+          const dims = fitDimensions(ph.width, ph.height, 145, 85);
+          const headerText = `FOTO ${idx + 1} — ${ph.block} [${ph.status.toUpperCase()}]`;
+          const subText = `Referência: ${ph.item}${ph.caption && ph.caption !== ph.item ? ' | Legenda: ' + ph.caption : ''}`;
+          const subLines = doc.splitTextToSize(subText, maxW - 4);
+          const blockHeight = 7 + subLines.length * 4 + dims.h + 8;
+
+          checkPage(blockHeight);
+
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(margin, y - 3, maxW, blockHeight - 3);
+
+          doc.setTextColor(15, 23, 42);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9);
+          doc.text(headerText, margin + 2, y + 1.5);
+          y += 5.5;
+
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.text(subLines, margin + 2, y);
+          y += subLines.length * 4 + 1.5;
+
+          const imgX = margin + (maxW - dims.w) / 2;
+          doc.addImage(ph.dataUrl, 'JPEG', imgX, y, dims.w, dims.h);
+          y += dims.h + 7;
+        });
+      }
+
       // Assinatura
       checkPage(38);
       y += 6;
@@ -1093,27 +1358,6 @@
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.text('Assinatura do Fiscal Responsável', pageW / 2, y, { align: 'center' });
-
-      // Anexo Fotográfico
-      if (collectedPhotos.length) {
-        doc.addPage();
-        y = 16;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.text('ANEXO FOTOGRÁFICO DA VISTORIA', margin, y);
-        y += 8;
-
-        collectedPhotos.forEach((ph, idx) => {
-          checkPage(72);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
-          const cap = doc.splitTextToSize(`Foto ${idx + 1} — ${ph.block}: ${ph.item}`, maxW);
-          doc.text(cap, margin, y);
-          y += cap.length * 4 + 1;
-          doc.addImage(ph.dataUrl, 'JPEG', margin, y, 95, 60);
-          y += 66;
-        });
-      }
 
       doc.save(`${getFileBaseName()}.pdf`);
     }
