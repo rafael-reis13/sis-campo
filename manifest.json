@@ -1,7 +1,7 @@
 {
   "name": "SIS-CAMPO | Fiscalização Externa",
   "short_name": "SIS-CAMPO",
-  "description": "Sistema mobile-first e 100% offline de fiscalização externa in loco com exportação em DOCX e PDF.",
+  "description": "Sistema mobile-first e 100% offline de fiscalização externa in loco com exportação em DOCX e PDF e relatório fotográfico integrado.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
